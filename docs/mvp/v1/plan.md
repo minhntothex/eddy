@@ -39,7 +39,7 @@ Build **Eddy**, a macOS **Floating Drop Zone** (a temporary floating shelf) that
 - **One shelf open at a time.** Dropping more items while a shelf is open → they are added to that shelf.
 - **After dragging out:** Use `operation` in `draggingSession(_:endedAt:operation:)` only in the safe direction: `.none` (drag cancelled, or dropped where nothing accepts it) → keep the shelf open with all items. Never use it to decide that a file was moved (some destination apps report the wrong value).
   - Dragging **the whole Stack** out → the shelf closes for good. Holding `Shift` while dragging → the shelf stays open.
-  - Dragging **one item** from the detail list → the shelf stays open. If Finder moved the item, remove it from the shelf; if copied, keep it. How to detect this needs a spike, because Finder performs the move asynchronously after the drop.
+  - Dragging **one item** from the detail list → the shelf stays open. If Finder moved the item, remove it from the shelf; if copied, keep it. Detection (Step 6 spike): check whether the file still exists at its original path ~0.5 s after the drag ends; a Finder move on the same volume is a rename and is already done when the drag ends. Moves that finish later (other volume, name-conflict dialog) are caught by the missing-file indicator (Step 8).
 
 ---
 
@@ -67,7 +67,7 @@ Goal: confirm the riskiest assumptions before building on them. Each spike is sc
 1. Does a global `.leftMouseDragged` monitor receive events while a file is being dragged from Finder, **without Accessibility permission**? → **Yes** (Step 1).
 2. Does a panel that appears **mid-drag** accept the drop? → **Yes** (Step 3).
 3. Does dragging multiple items out to Finder, Mail and Slack work, and does Finder apply move/copy correctly?
-4. After dragging one item out, how do we detect whether it was moved or copied?
+4. After dragging one item out, how do we detect whether it was moved or copied? → **File no longer at its original path** (Step 6).
 
 ### Breakdown by phase
 Rough breakdown by area. The actual build order (spikes interleaved, shake after the core loop) is defined in [`implementation-steps.md`](implementation-steps.md).

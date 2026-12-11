@@ -12,7 +12,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 3 | Drop files in | 2 – 3h | done | 2026-12-11 |
 | 4 | Drag everything out — **core loop works** | 2 – 3h | done | 2026-12-11 |
 | 5 | Thumbnails & Stack UI | 2 – 4h | done | 2026-12-11 |
-| 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | todo | |
+| 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | done | 2026-12-11 |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | todo | |
 | 8 | Missing-file indicator | 0.5 – 1h | todo | |
 | 9 | Shake to open | 3 – 5h | todo | |
@@ -282,3 +282,21 @@ Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .l
   - Ad-hoc signatures change on every build, so **dev builds re-ask after each rebuild**. A packaged build asks once.
   - Options (backlog): a stable self-signed signing identity for dev builds; or App Sandbox, where dropped files come with a read extension and no prompt (as Dropover does) — a larger change that affects later steps.
 - Test set: `~/Desktop/eddy-test/mixed/` (49 items).
+
+### Step 6 — detect move vs copy after a drag
+Probe: on drag start, watch each dragged file with a `DispatchSource` file-system source (`O_EVTONLY`, events `.rename/.delete/.revoke`); on drag end, log the reported operation and poll `fileExists` at the original path at +0, 0.05, 0.1, 0.25, 0.5, 1, 2, 5 s. Seven single-file drags (small/large file, same volume, Finder and Mail):
+
+| Drag | Reported operation | Rename event | Exists at original path |
+| :--- | :--- | :--- | :--- |
+| `test-1.txt` → `source/` | move | yes, at drag end | **false** from +0 s |
+| `test-1.txt` → `destination/` with `⌥` | copy | no | true |
+| `Sonoma Horizon.mov` (~200 MB) → `destination/` with `⌥` | copy | no | true |
+| `Sonoma Horizon.mov` (extra attempt) | **move** | **no** | **true** for 5 s |
+| `Sonoma Horizon.mov` (extra attempt) | copy | no | true |
+| `Sonoma Horizon.mov` → `source/` | move | yes, at drag end | **false** from +0 s |
+| `test-2.txt` → Mail compose | copy | no | true |
+
+- **Answer:** a Finder move on the same volume is a `rename()`, already finished when `draggingSession(_:endedAt:operation:)` runs, even for a 200 MB file. Checking `fileExists` at the original path gives the right answer; the reported operation alone does not (one drag reported `move` while the file never left — probably dropped back into its own folder).
+- **Decision for Step 7:** after a single-item drag, re-check the original path ~0.5 s after the drag ends; gone → remove the item, still there → keep it. No file descriptors or watchers.
+- **Not covered:** moves that finish later — to another volume (copy, then delete when the copy completes) or after Finder's "replace?" dialog. Those items stay on the shelf and the Step 8 missing-file indicator dims them. If that proves annoying, the `DispatchSource` watcher above (it fired on rename) is the upgrade path.
+- The probe code was removed.
