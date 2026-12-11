@@ -18,8 +18,10 @@ struct EddyApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let shelf = ShelfPanelController()
     private var hotKey: HotKey?
+    private var dragMonitor: DragMonitor?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        dragMonitor = DragMonitor { [weak self] in self?.shelf.show(movingToPointer: true) }
         // ⌃⌥Space toggles the shelf.
         hotKey = HotKey(keyCode: kVK_Space, modifiers: controlKey | optionKey) { [weak self] in
             self?.shelf.toggle()

@@ -64,10 +64,11 @@ final class ShelfPanelController {
         isVisible ? hide() : show()
     }
 
-    /// Shows the panel next to the pointer; if it is already visible it stays where it is.
-    func show() {
+    /// Shows the panel next to the pointer. An already visible panel stays where it is,
+    /// unless `movingToPointer` (a shake: the user wants it under the drag).
+    func show(movingToPointer: Bool = false) {
         store.refreshMissing()
-        if !panel.isVisible {
+        if !panel.isVisible || movingToPointer {
             let pointer = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
             if let bounds = screen?.visibleFrame {
