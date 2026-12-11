@@ -15,7 +15,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | done | 2026-12-11 |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | done | 2026-12-11 |
 | 8 | Missing-file indicator | 0.5 – 1h | done | 2026-12-11 |
-| 9 | Shake to open | 3 – 5h | todo | |
+| 9 | Shake to open | 3 – 5h | review | |
 | 10 | Cross-app test matrix | 2 – 3h | todo | |
 | 11 | Packaging | 1 – 3h | todo | |
 | | **Total** | **~19 – 32h** | | |
@@ -23,7 +23,8 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 Status values: `todo`, `in progress`, `review` (built, waiting for your manual checks), `done`.
 
 ## How we work
-- One step at a time. A step starts only after the previous one is `done`.
+- Steps 0–8: one step at a time; a step started only after the previous one was `done`.
+- From Step 9 on, steps are built back to back. Each is committed when it reaches `review`; the manual checks of all of them run together at the end of the phase, and fixes land as follow-up commits.
 - Every step ends with the app **building and running** (`scripts/build-app.sh`, `swift test --scratch-path .build/test`). Both use their own scratch path because the editor also builds into `.build` (Findings → Step 2).
 - Each "Done when" is split in two:
   - **Automated:** checks Claude runs (build, unit tests, app launches).
