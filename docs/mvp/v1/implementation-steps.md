@@ -11,7 +11,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 2 | Floating panel & global hotkey | 2 – 3h | done | 2026-12-11 |
 | 3 | Drop files in | 2 – 3h | done | 2026-12-11 |
 | 4 | Drag everything out — **core loop works** | 2 – 3h | done | 2026-12-11 |
-| 5 | Thumbnails & Stack UI | 2 – 4h | todo | |
+| 5 | Thumbnails & Stack UI | 2 – 4h | done | 2026-12-11 |
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | todo | |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | todo | |
 | 8 | Missing-file indicator | 0.5 – 1h | todo | |
@@ -274,3 +274,11 @@ Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .l
 - **Not tested:** drag to another volume (no external disk at hand) → covered by the Step 10 matrix.
 - Throwaway test files live in `~/Desktop/eddy-test/{source,destination}`.
 - Known limit until Step 5: the full-list drag handle may block scrolling a long list.
+
+### Step 5 — thumbnails & Stack UI
+- Stack of up to 3 fanned thumbnails (latest on top) + item count; only the Stack is the drag handle now, the rest of the panel moves the window. `ShelfContentView` moved to its own file.
+- Thumbnails: `QLThumbnailGenerator` with `.thumbnail` representation, file icon as placeholder and as fallback (folders, unknown types). 49 mixed items (228 MB incl. a ~200 MB `.mov`) dropped at once: UI stayed responsive.
+- **Privacy prompt (TCC):** generating thumbnails reads file contents, so macOS asks *"Eddy would like to access files in your Desktop folder"* (also once each for Documents and Downloads). Names/icons (Steps 3–4) did not trigger it. Denying it only drops thumbnails back to icons.
+  - Ad-hoc signatures change on every build, so **dev builds re-ask after each rebuild**. A packaged build asks once.
+  - Options (backlog): a stable self-signed signing identity for dev builds; or App Sandbox, where dropped files come with a read extension and no prompt (as Dropover does) — a larger change that affects later steps.
+- Test set: `~/Desktop/eddy-test/mixed/` (49 items).

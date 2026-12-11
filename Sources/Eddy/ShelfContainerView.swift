@@ -63,32 +63,3 @@ final class ShelfContainerView: NSView {
         layer?.borderColor = NSColor.controlAccentColor.cgColor
     }
 }
-
-struct ShelfContentView: View {
-    @ObservedObject var store: ShelfStore
-    let onDragOutEnded: (NSDragOperation) -> Void
-
-    var body: some View {
-        if store.items.isEmpty {
-            Text("Drop files here")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(store.items) { item in
-                        Text(item.url.lastPathComponent)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.top, 28) // clear the transparent title bar
-                .padding(.bottom, 12)
-            }
-            // Step 4: the whole list drags everything; Step 5 narrows this to the Stack.
-            .overlay(DragHandle(urls: { store.items.map(\.url) }, onEnded: onDragOutEnded))
-        }
-    }
-}
