@@ -307,3 +307,4 @@ Probe: on drag start, watch each dragged file with a `DispatchSource` file-syste
 - `ShelfContainerView` now hosts any SwiftUI content; `ShelfPanelController` wires the callbacks.
 - `swift test` in `.build` also ran stale code (9 tests reported after adding a 10th), so tests now run with `--scratch-path .build/test`.
 - Manual checks passed: moved row disappears, copied row stays, ✕ and Clear leave files untouched, Stack still drags everything.
+- **Fix (found during Step 7 review):** plain `.thumbnail` requests render a short text file as a blank white page (the Stack showed white squares once the Desktop privacy prompt was allowed). `request.iconMode = true` gives Finder-style decorated thumbnails (page curl + "TXT" label, photo border, PDF spine). Compared side by side by rendering both modes to PNG.

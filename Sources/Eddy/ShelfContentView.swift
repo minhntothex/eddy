@@ -139,6 +139,9 @@ struct ThumbnailView: View {
                     scale: NSScreen.main?.backingScaleFactor ?? 2,
                     representationTypes: .thumbnail
                 )
+                // Finder-style decoration (page curl, photo border). Without it a short text file
+                // renders as a blank white page.
+                request.iconMode = true
                 // No thumbnail (folders, unknown types) throws: keep the icon.
                 thumbnail = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
             }
