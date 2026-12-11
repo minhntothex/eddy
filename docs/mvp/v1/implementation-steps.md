@@ -7,7 +7,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | Step | Title | Estimate | Status | Date |
 | :--- | :--- | :---: | :--- | :--- |
 | 0 | Project skeleton & menu bar icon | 1 – 1.5h | done | 2026-12-11 |
-| 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | todo | |
+| 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | done | 2026-12-11 |
 | 2 | Floating panel & global hotkey | 2 – 3h | todo | |
 | 3 | Drop files in | 2 – 3h | todo | |
 | 4 | Drag everything out — **core loop works** | 2 – 3h | todo | |
@@ -243,3 +243,12 @@ Spike answers, tuned values and the Step 10 matrix are recorded here as the step
 - Swift Testing works with Command Line Tools only (`swift test`, Testing Library 102).
 - Bundle id `app.eddy.Eddy` is a placeholder; change it before any distribution.
 - First `swift build` takes ~2 minutes; incremental builds take seconds.
+
+### Step 1 — global mouse monitor during a Finder drag
+Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .leftMouseUp])` plus a 50 ms timer polling `NSEvent.mouseLocation`, `NSEvent.pressedMouseButtons` and `NSPasteboard(name: .drag).changeCount`. App run unsigned-by-identity (ad-hoc), `AXIsProcessTrusted() == false`.
+- **Answer: yes.** The global monitor receives `.leftMouseDragged` continuously during a Finder file drag (667 events in ~13 s, **≈ 50 events/s**). **No permission prompt** appeared for any test (file drag, text selection, window drag). The polling fallback is not needed.
+- **File drag vs other drags:** text selection and window dragging also produce `.leftMouseDragged`, but the drag pasteboard `changeCount` stays the same; a Finder file drag changes it, with `public.file-url` / `NSFilenamesPboardType` in its types.
+- **Timing:** the `changeCount` changed ~0.15 s *after* the first dragged event. Step 9 must re-check `changeCount` on every dragged event, not only on the first one.
+- **For Step 9:** dragging *already-selected* text also changes the drag pasteboard (not tested here). Require `public.file-url` in the drag pasteboard types before feeding the shake detector, since the MVP accepts only files.
+- Window drags sometimes emit two `.leftMouseUp` events; harmless, but the monitor must tolerate it.
+- At ~50 events/s a 0.5 s shake window holds ~25 samples — enough for reversal counting.
