@@ -9,7 +9,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 0 | Project skeleton & menu bar icon | 1 – 1.5h | done | 2026-12-11 |
 | 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | done | 2026-12-11 |
 | 2 | Floating panel & global hotkey | 2 – 3h | done | 2026-12-11 |
-| 3 | Drop files in | 2 – 3h | todo | |
+| 3 | Drop files in | 2 – 3h | done | 2026-12-11 |
 | 4 | Drag everything out — **core loop works** | 2 – 3h | todo | |
 | 5 | Thumbnails & Stack UI | 2 – 4h | todo | |
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | todo | |
@@ -260,3 +260,9 @@ Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .l
   - **Decision:** keep `[.canJoinAllSpaces, .fullScreenAuxiliary]` (the shelf follows across Spaces, as planned).
   - **Fallback if it returns:** switch to `[.moveToActiveSpace, .fullScreenAuxiliary]` (each show moves the panel to the current Space) and make the hotkey bring a panel that is visible on another Space to the current one instead of hiding it. Ask what was done right before it happened.
 - **Stale builds:** the editor's `sourcekit-lsp` also builds into `.build`, which made `swift build` skip changed sources (stale `.o`, missing `.o` link errors, an app running old code). `scripts/build-app.sh` now builds into its own scratch path `.build/app`. If `swift build`/`swift test` in `.build` look stale, run `swift package clean`.
+
+### Step 3 — drop files in
+- **Plan spike 2 answered:** (a) the `⌃⌥Space` Carbon hotkey fires while a Finder drag is in progress (mouse still held); (b) a panel shown mid-drag accepts the drop.
+- `NSHostingView` is unregistered from dragged types so drops reach the AppKit container.
+- The destination returns `.generic` (then `.link`, then `.copy`) so the cursor does not suggest copying; Finder does nothing to the dropped files.
+- `ShelfContentView` lives in `ShelfContainerView.swift` for now (small); split it out when Step 5 grows it.

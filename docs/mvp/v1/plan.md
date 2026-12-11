@@ -64,8 +64,8 @@ Remaining features (Quick Look, storage & history, Settings, links/web images/te
 
 ### Spikes
 Goal: confirm the riskiest assumptions before building on them. Each spike is scheduled right before the step that depends on it (see [`implementation-steps.md`](implementation-steps.md)).
-1. Does a global `.leftMouseDragged` monitor receive events while a file is being dragged from Finder, **without Accessibility permission**?
-2. Does a panel that appears **mid-drag** accept the drop?
+1. Does a global `.leftMouseDragged` monitor receive events while a file is being dragged from Finder, **without Accessibility permission**? → **Yes** (Step 1).
+2. Does a panel that appears **mid-drag** accept the drop? → **Yes** (Step 3).
 3. Does dragging multiple items out to Finder, Mail and Slack work, and does Finder apply move/copy correctly?
 4. After dragging one item out, how do we detect whether it was moved or copied?
 

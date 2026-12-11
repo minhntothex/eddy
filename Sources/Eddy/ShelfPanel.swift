@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 /// Floating panel that never activates the app, so the app the user is working in keeps focus.
 final class ShelfPanel: NSPanel {
@@ -17,16 +16,16 @@ final class ShelfPanel: NSPanel {
         isMovableByWindowBackground = true
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
-        contentView = NSHostingView(rootView:
-            Text("Drop files here")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        )
     }
 }
 
 final class ShelfPanelController {
+    let store = ShelfStore()
     private let panel = ShelfPanel()
+
+    init() {
+        panel.contentView = ShelfContainerView(store: store)
+    }
 
     var isVisible: Bool { panel.isVisible }
 
