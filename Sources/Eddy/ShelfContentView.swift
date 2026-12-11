@@ -23,14 +23,15 @@ struct ShelfContentView: View {
     }
 
     private var itemCount: String {
-        store.items.count == 1 ? "1 item" : "\(store.items.count) items"
+        let count = store.items.count == 1 ? "1 item" : "\(store.items.count) items"
+        return store.missing.isEmpty ? count : "\(count) · \(store.missing.count) missing"
     }
 
     private var stackView: some View {
         VStack(spacing: 10) {
-            // Most recently added file on top.
-            StackView(items: store.items.suffix(3).reversed())
-                .overlay(DragHandle(urls: { store.items.map(\.url) }, onEnded: onDragAllEnded))
+            // Most recently added file on top. Missing files are left out of the drag.
+            StackView(items: store.items.suffix(3).reversed(), missing: store.missing)
+                .overlay(DragHandle(urls: { store.availableURLs() }, onEnded: onDragAllEnded))
             HStack(spacing: 6) {
                 Text(itemCount)
                     .font(.callout)
@@ -66,7 +67,13 @@ struct ShelfContentView: View {
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(store.items) { item in
-                        ItemRow(item: item, onDragEnded: { onDragItemEnded(item) }, onRemove: { store.remove(item) })
+                        ItemRow(
+                            item: item,
+                            isMissing: store.missing.contains(item.id),
+                            urls: { store.availableURLs(of: [item]) },
+                            onDragEnded: { onDragItemEnded(item) },
+                            onRemove: { store.remove(item) }
+                        )
                     }
                 }
                 .padding(6)
@@ -76,8 +83,11 @@ struct ShelfContentView: View {
 }
 
 /// One file: drag the thumbnail and name to drag only this file; ✕ removes it from the shelf.
+/// A missing file is dimmed and cannot be dragged.
 struct ItemRow: View {
     let item: ShelfItem
+    let isMissing: Bool
+    let urls: () -> [URL]
     let onDragEnded: () -> Void
     let onRemove: () -> Void
 
@@ -89,8 +99,14 @@ struct ItemRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
+                if isMissing {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                        .help("File not found: it was renamed, moved or deleted")
+                }
             }
-            .overlay(DragHandle(urls: { [item.url] }, onEnded: { _ in onDragEnded() }))
+            .opacity(isMissing ? 0.45 : 1)
+            .overlay(DragHandle(urls: urls, onEnded: { _ in onDragEnded() }))
 
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
@@ -105,12 +121,14 @@ struct ItemRow: View {
 /// Up to three thumbnails fanned out like a pile of papers; `items[0]` is on top.
 struct StackView: View {
     let items: [ShelfItem]
+    let missing: Set<UUID>
     private let fan: [(angle: Double, x: CGFloat)] = [(0, 0), (-8, -10), (8, 10)]
 
     var body: some View {
         ZStack {
             ForEach(Array(items.enumerated()).reversed(), id: \.element.id) { index, item in
                 ThumbnailView(url: item.url, side: 88)
+                    .opacity(missing.contains(item.id) ? 0.45 : 1)
                     .rotationEffect(.degrees(fan[index].angle))
                     .offset(x: fan[index].x)
                     .shadow(color: .black.opacity(0.2), radius: 2, y: 1)

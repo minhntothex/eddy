@@ -34,14 +34,22 @@ final class ShelfPanelController {
     }
 
     private func dragAllEnded(with operation: NSDragOperation) {
-        guard shouldClearShelf(afterDragWith: operation, shiftHeld: NSEvent.modifierFlags.contains(.shift)) else { return }
-        clear()
+        if shouldClearShelf(afterDragWith: operation, shiftHeld: NSEvent.modifierFlags.contains(.shift)) {
+            clear()
+        } else {
+            removeMovedSoon(store.items) // Shift kept the shelf open: drop what Finder moved, keep copies
+        }
     }
 
-    /// The shelf stays open after a single-item drag; only a moved item leaves it (plan §4, Findings → Step 6).
+    /// The shelf stays open after a single-item drag; only a moved item leaves it (plan §4).
     private func dragItemEnded(_ item: ShelfItem) {
+        removeMovedSoon([item])
+    }
+
+    /// A same-volume Finder move is already done when the drag ends; 0.5 s is a safety margin (Findings → Step 6).
+    private func removeMovedSoon(_ dragged: [ShelfItem]) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [store] in
-            store.removeIfMoved(item)
+            store.removeMoved(dragged)
         }
     }
 
@@ -58,6 +66,7 @@ final class ShelfPanelController {
 
     /// Shows the panel next to the pointer; if it is already visible it stays where it is.
     func show() {
+        store.refreshMissing()
         if !panel.isVisible {
             let pointer = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main

@@ -14,15 +14,28 @@ struct ShelfStoreTests {
         #expect(store.items.map(\.url.path) == ["/tmp/a.txt", "/tmp/folder"])
     }
 
-    @Test func removesItemOnlyWhenItsFileIsGone() {
+    @Test func removesDraggedItemsOnlyWhenTheirFileIsGone() {
         let store = ShelfStore()
         store.add([URL(fileURLWithPath: "/tmp/moved.txt"), URL(fileURLWithPath: "/tmp/copied.txt")])
-        let moved = store.items[0], copied = store.items[1]
+        let copied = store.items[1]
 
-        store.removeIfMoved(copied, fileExists: { _ in true })
-        store.removeIfMoved(moved, fileExists: { _ in false })
+        store.removeMoved(store.items, fileExists: { $0 == "/tmp/copied.txt" })
 
         #expect(store.items == [copied])
+    }
+
+    @Test func missingItemsAreFlaggedAndLeftOutOfDrags() {
+        let store = ShelfStore()
+        store.add([URL(fileURLWithPath: "/tmp/here.txt"), URL(fileURLWithPath: "/tmp/renamed.txt")])
+        let renamed = store.items[1]
+        let exists: (String) -> Bool = { $0 == "/tmp/here.txt" }
+
+        #expect(store.availableURLs(fileExists: exists).map(\.path) == ["/tmp/here.txt"])
+        #expect(store.missing == [renamed.id])
+        #expect(store.availableURLs(of: [renamed], fileExists: exists).isEmpty)
+
+        store.remove(renamed) // a missing item can still be removed
+        #expect(store.missing.isEmpty)
     }
 
     @Test func ignoresNonFileURLs() {

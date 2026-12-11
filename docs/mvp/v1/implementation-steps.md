@@ -14,7 +14,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 5 | Thumbnails & Stack UI | 2 – 4h | done | 2026-12-11 |
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | done | 2026-12-11 |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | done | 2026-12-11 |
-| 8 | Missing-file indicator | 0.5 – 1h | todo | |
+| 8 | Missing-file indicator | 0.5 – 1h | done | 2026-12-11 |
 | 9 | Shake to open | 3 – 5h | todo | |
 | 10 | Cross-app test matrix | 2 – 3h | todo | |
 | 11 | Packaging | 1 – 3h | todo | |
@@ -308,3 +308,10 @@ Probe: on drag start, watch each dragged file with a `DispatchSource` file-syste
 - `swift test` in `.build` also ran stale code (9 tests reported after adding a 10th), so tests now run with `--scratch-path .build/test`.
 - Manual checks passed: moved row disappears, copied row stays, ✕ and Clear leave files untouched, Stack still drags everything.
 - **Fix (found during Step 7 review):** plain `.thumbnail` requests render a short text file as a blank white page (the Stack showed white squares once the Desktop privacy prompt was allowed). `request.iconMode = true` gives Finder-style decorated thumbnails (page curl + "TXT" label, photo border, PDF spine). Compared side by side by rendering both modes to PNG.
+
+### Step 8 — missing-file indicator
+- `ShelfStore.missing` holds the ids of items whose file is gone. It is refreshed when the panel is shown and before every drag (`availableURLs`), never by a watcher, so a rename while the panel is open shows up on the next show or drag.
+- Missing items are dimmed (Stack and list), marked with ⚠️ in the list, counted in the header ("3 items · 1 missing"), left out of drags, and still removable with ✕.
+- Closes the Step 4 gap: `⇧`-dragging the whole Stack keeps the shelf open, and 0.5 s later items whose file left (moved) are removed while copies stay — the Step 6 rule applied to every item.
+- A successful drag of the whole Stack still clears the shelf, missing items included: they only point at a stale path.
+- Manual checks passed: renamed file dimmed after reopen, Stack drag moved only the other files, ✕ removes a missing item, `⇧`+move of the Stack leaves the shelf open and empty.
