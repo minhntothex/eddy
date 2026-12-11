@@ -19,7 +19,17 @@ final class ShelfStore: ObservableObject {
         }
     }
 
+    func remove(_ item: ShelfItem) {
+        items.removeAll { $0.id == item.id }
+    }
+
     func removeAll() {
         items.removeAll()
+    }
+
+    /// After a single item was dragged out: a Finder move leaves nothing at the original path, a copy does
+    /// (Findings → Step 6). Removes the item only when its file is gone.
+    func removeIfMoved(_ item: ShelfItem, fileExists: (String) -> Bool = FileManager.default.fileExists(atPath:)) {
+        if !fileExists(item.url.path) { remove(item) }
     }
 }

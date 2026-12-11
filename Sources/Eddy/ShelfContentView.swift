@@ -3,26 +3,102 @@ import SwiftUI
 
 struct ShelfContentView: View {
     @ObservedObject var store: ShelfStore
-    let onDragOutEnded: (NSDragOperation) -> Void
+    let onDragAllEnded: (NSDragOperation) -> Void
+    let onDragItemEnded: (ShelfItem) -> Void
+    let onClearAll: () -> Void
+    @State private var showsList = false
 
     var body: some View {
         Group {
             if store.items.isEmpty {
                 Text("Drop files here")
                     .foregroundStyle(.secondary)
+            } else if showsList {
+                listView
             } else {
-                VStack(spacing: 12) {
-                    // Most recently added file on top.
-                    StackView(items: store.items.suffix(3).reversed())
-                        .overlay(DragHandle(urls: { store.items.map(\.url) }, onEnded: onDragOutEnded))
-                    Text(store.items.count == 1 ? "1 item" : "\(store.items.count) items")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 16) // clear the transparent title bar
+                stackView
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var itemCount: String {
+        store.items.count == 1 ? "1 item" : "\(store.items.count) items"
+    }
+
+    private var stackView: some View {
+        VStack(spacing: 10) {
+            // Most recently added file on top.
+            StackView(items: store.items.suffix(3).reversed())
+                .overlay(DragHandle(urls: { store.items.map(\.url) }, onEnded: onDragAllEnded))
+            HStack(spacing: 6) {
+                Text(itemCount)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button { showsList = true } label: { Image(systemName: "list.bullet") }
+                    .buttonStyle(.borderless)
+                    .help("Show items")
+            }
+        }
+        .padding(.top, 16) // clear the transparent title bar
+    }
+
+    private var listView: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button { showsList = false } label: { Image(systemName: "square.stack") }
+                    .help("Show stack")
+                Spacer()
+                Text(itemCount)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Clear", action: onClearAll)
+                    .help("Remove all items and close the shelf")
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 10)
+            .padding(.top, 28) // clear the transparent title bar
+            .padding(.bottom, 6)
+
+            Divider()
+
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(store.items) { item in
+                        ItemRow(item: item, onDragEnded: { onDragItemEnded(item) }, onRemove: { store.remove(item) })
+                    }
+                }
+                .padding(6)
+            }
+        }
+    }
+}
+
+/// One file: drag the thumbnail and name to drag only this file; ✕ removes it from the shelf.
+struct ItemRow: View {
+    let item: ShelfItem
+    let onDragEnded: () -> Void
+    let onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ThumbnailView(url: item.url, side: 28)
+                Text(item.url.lastPathComponent)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .overlay(DragHandle(urls: { [item.url] }, onEnded: { _ in onDragEnded() }))
+
+            Button(action: onRemove) {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("Remove from shelf (the file is not touched)")
+        }
+        .padding(.horizontal, 4)
     }
 }
 

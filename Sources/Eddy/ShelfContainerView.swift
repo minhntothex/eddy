@@ -6,13 +6,13 @@ final class ShelfContainerView: NSView {
     private let store: ShelfStore
     private static let fileURLsOnly: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
 
-    init(store: ShelfStore, onDragOutEnded: @escaping (NSDragOperation) -> Void) {
+    init<Content: View>(store: ShelfStore, content rootView: Content) {
         self.store = store
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = 8
 
-        let content = NSHostingView(rootView: ShelfContentView(store: store, onDragOutEnded: onDragOutEnded))
+        let content = NSHostingView(rootView: rootView)
         content.frame = bounds
         content.autoresizingMask = [.width, .height]
         addSubview(content)

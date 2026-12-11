@@ -24,13 +24,28 @@ final class ShelfPanelController {
     private let panel = ShelfPanel()
 
     init() {
-        panel.contentView = ShelfContainerView(store: store) { [weak self] operation in
-            self?.dragOutEnded(with: operation)
+        let content = ShelfContentView(
+            store: store,
+            onDragAllEnded: { [weak self] operation in self?.dragAllEnded(with: operation) },
+            onDragItemEnded: { [weak self] item in self?.dragItemEnded(item) },
+            onClearAll: { [weak self] in self?.clear() }
+        )
+        panel.contentView = ShelfContainerView(store: store, content: content)
+    }
+
+    private func dragAllEnded(with operation: NSDragOperation) {
+        guard shouldClearShelf(afterDragWith: operation, shiftHeld: NSEvent.modifierFlags.contains(.shift)) else { return }
+        clear()
+    }
+
+    /// The shelf stays open after a single-item drag; only a moved item leaves it (plan §4, Findings → Step 6).
+    private func dragItemEnded(_ item: ShelfItem) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [store] in
+            store.removeIfMoved(item)
         }
     }
 
-    private func dragOutEnded(with operation: NSDragOperation) {
-        guard shouldClearShelf(afterDragWith: operation, shiftHeld: NSEvent.modifierFlags.contains(.shift)) else { return }
+    private func clear() {
         store.removeAll()
         hide()
     }

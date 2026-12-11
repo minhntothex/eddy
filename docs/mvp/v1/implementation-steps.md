@@ -13,7 +13,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 4 | Drag everything out — **core loop works** | 2 – 3h | done | 2026-12-11 |
 | 5 | Thumbnails & Stack UI | 2 – 4h | done | 2026-12-11 |
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | done | 2026-12-11 |
-| 7 | Detail list, single-item drag, remove & clear | 2 – 3h | todo | |
+| 7 | Detail list, single-item drag, remove & clear | 2 – 3h | done | 2026-12-11 |
 | 8 | Missing-file indicator | 0.5 – 1h | todo | |
 | 9 | Shake to open | 3 – 5h | todo | |
 | 10 | Cross-app test matrix | 2 – 3h | todo | |
@@ -24,7 +24,7 @@ Status values: `todo`, `in progress`, `review` (built, waiting for your manual c
 
 ## How we work
 - One step at a time. A step starts only after the previous one is `done`.
-- Every step ends with the app **building and running** (`swift build`, `swift test`, `scripts/build-app.sh`).
+- Every step ends with the app **building and running** (`scripts/build-app.sh`, `swift test --scratch-path .build/test`). Both use their own scratch path because the editor also builds into `.build` (Findings → Step 2).
 - Each "Done when" is split in two:
   - **Automated:** checks Claude runs (build, unit tests, app launches).
   - **Manual:** checks you run by hand. Claude cannot drag between apps, so every drag-and-drop check is manual.
@@ -300,3 +300,10 @@ Probe: on drag start, watch each dragged file with a `DispatchSource` file-syste
 - **Decision for Step 7:** after a single-item drag, re-check the original path ~0.5 s after the drag ends; gone → remove the item, still there → keep it. No file descriptors or watchers.
 - **Not covered:** moves that finish later — to another volume (copy, then delete when the copy completes) or after Finder's "replace?" dialog. Those items stay on the shelf and the Step 8 missing-file indicator dims them. If that proves annoying, the `DispatchSource` watcher above (it fired on rename) is the upgrade path.
 - The probe code was removed.
+
+### Step 7 — detail list, single-item drag, remove & clear
+- The Stack has a list button; the list has a back-to-Stack button, an item count and **Clear** (removes all, closes the shelf). Each row: thumbnail + name (its own `DragHandle`, drags only that file) and ✕ (removes from the shelf, never touches the file).
+- After a single-item drag the shelf stays open; 0.5 s later the item is removed only if its file left the original path (Step 6 rule, unit tested with an injected `fileExists`).
+- `ShelfContainerView` now hosts any SwiftUI content; `ShelfPanelController` wires the callbacks.
+- `swift test` in `.build` also ran stale code (9 tests reported after adding a 10th), so tests now run with `--scratch-path .build/test`.
+- Manual checks passed: moved row disappears, copied row stays, ✕ and Clear leave files untouched, Stack still drags everything.
