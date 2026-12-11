@@ -1,0 +1,245 @@
+# Eddy MVP v1 — Implementation Steps
+
+Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`; this file only defines **order**, **scope per step** and **when a step is done**.
+
+## Status
+
+| Step | Title | Estimate | Status | Date |
+| :--- | :--- | :---: | :--- | :--- |
+| 0 | Project skeleton & menu bar icon | 1 – 1.5h | review | 2026-12-11 |
+| 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | todo | |
+| 2 | Floating panel & global hotkey | 2 – 3h | todo | |
+| 3 | Drop files in | 2 – 3h | todo | |
+| 4 | Drag everything out — **core loop works** | 2 – 3h | todo | |
+| 5 | Thumbnails & Stack UI | 2 – 4h | todo | |
+| 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | todo | |
+| 7 | Detail list, single-item drag, remove & clear | 2 – 3h | todo | |
+| 8 | Missing-file indicator | 0.5 – 1h | todo | |
+| 9 | Shake to open | 3 – 5h | todo | |
+| 10 | Cross-app test matrix | 2 – 3h | todo | |
+| 11 | Packaging | 1 – 3h | todo | |
+| | **Total** | **~19 – 32h** | | |
+
+Status values: `todo`, `in progress`, `review` (built, waiting for your manual checks), `done`.
+
+## How we work
+- One step at a time. A step starts only after the previous one is `done`.
+- Every step ends with the app **building and running** (`swift build`, `swift test`, `scripts/build-app.sh`).
+- Each "Done when" is split in two:
+  - **Automated:** checks Claude runs (build, unit tests, app launches).
+  - **Manual:** checks you run by hand. Claude cannot drag between apps, so every drag-and-drop check is manual.
+- A step moves to `done` when both lists pass. Spike results and surprises go into [Findings](#findings); if one changes the design, `plan.md` is updated in the same step.
+
+## Toolchain
+This machine has **Command Line Tools only** (Swift 6.0.3, macOS 14.8.1, no Xcode). So the project is a **Swift Package**, not an Xcode project:
+- `swift build` / `swift test` (Swift Testing is available; XCTest is not).
+- `scripts/build-app.sh` wraps the built binary into `Eddy.app` with an `Info.plist` (`LSUIElement = YES`) and signs it ad-hoc (`codesign -s -`).
+- Ad-hoc signatures change on every build, so any macOS permission granted to the app would reset after each rebuild. The design avoids permissions, so this should not matter; if Step 1 shows a permission is needed, revisit this.
+- Installing Xcode later is optional and does not change the code.
+
+## Initial code layout
+A starting guess; files appear only in the step that needs them.
+
+```
+Package.swift                    executable target "Eddy" + test target, macOS 13+
+Support/Info.plist               LSUIElement, bundle id
+scripts/build-app.sh             swift build → Eddy.app → ad-hoc sign
+Sources/Eddy/
+  EddyApp.swift                  @main, MenuBarExtra
+  ShelfPanel.swift               NSPanel subclass, show/hide/position
+  HotKey.swift                   Carbon RegisterEventHotKey wrapper
+  ShelfStore.swift               ShelfItem + observable store
+  ShelfContainerView.swift       AppKit NSView: drop-in + drag-out
+  ShelfContentView.swift         SwiftUI Stack / detail list
+  ShakeDetector.swift            pure shake logic (unit tested)
+  DragMonitor.swift              global mouse monitor → ShakeDetector
+Tests/EddyTests/
+  ShakeDetectorTests.swift
+```
+
+**Hotkey choice:** The MVP hotkey is fixed, so it uses Carbon `RegisterEventHotKey` directly (~40 lines, no permission). The `KeyboardShortcuts` package is only worth adding together with the Settings shortcut recorder (backlog).
+
+---
+
+## Step 0 — Project skeleton & menu bar icon
+**Goal:** An empty app that runs from the menu bar.
+
+**Tasks**
+- `git init`, `.gitignore` (`.build/`, `Eddy.app`, `.DS_Store`).
+- `Package.swift`: executable target `Eddy`, test target `EddyTests`, platform macOS 13 (needed for `MenuBarExtra`).
+- `EddyApp.swift`: SwiftUI `App` with a `MenuBarExtra` containing "Open Shelf" (disabled for now) and "Quit".
+- `Support/Info.plist` with `LSUIElement = YES` and a bundle id.
+- `scripts/build-app.sh`: build, assemble `Eddy.app`, ad-hoc sign.
+- One placeholder test so `swift test` runs.
+
+**Done when**
+- Automated: `swift build` and `swift test` pass; `scripts/build-app.sh` produces `Eddy.app`.
+- Manual: `open Eddy.app` shows a menu bar icon, **no Dock icon**; "Quit" exits.
+
+## Step 1 — Spike: global mouse monitor during a Finder drag
+**Goal:** Answer plan spike 1: does `NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged)` receive events while a file is dragged from Finder, **without** Accessibility permission?
+
+**Tasks**
+- Temporary code: log `.leftMouseDown` / `.leftMouseDragged` counts and `NSPasteboard(name: .drag).changeCount` to the console.
+- If events do not arrive: try the fallback (timer polling `NSEvent.mouseLocation` + drag pasteboard `changeCount`).
+- Record the answer in Findings, then delete the temporary code.
+
+**Done when**
+- Automated: app still builds and runs.
+- Manual: you drag a file in Finder while watching the log (Claude gives the exact command), and confirm whether events arrive and whether macOS asked for any permission.
+
+## Step 2 — Floating panel & global hotkey
+**Goal:** A hotkey shows/hides an empty floating panel that never steals focus (plan §3, problem 1).
+
+**Tasks**
+- `ShelfPanel`: `NSPanel` with `.nonactivatingPanel`, `level = .floating`, `collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]`.
+- Show next to the pointer, clamped to the `visibleFrame` of the screen under the pointer.
+- `HotKey`: Carbon hotkey toggling the panel. Claude proposes a default at the start of the step for you to confirm (not `⌥ Space`).
+- Enable "Open Shelf" in the menu.
+
+**Done when**
+- Automated: builds and runs.
+- Manual:
+  - Hotkey toggles the panel; menu "Open Shelf" works.
+  - While typing in TextEdit, showing the panel does **not** take focus (typing continues in TextEdit).
+  - Panel appears over a full-screen app and on another Space.
+  - Near a screen edge / on a second monitor the panel stays fully on screen.
+
+## Step 3 — Drop files in
+**Goal:** Files and folders dropped on the panel appear in a plain list of names (plan §3, problem 3).
+
+**Tasks**
+- `ShelfStore` with `ShelfItem` (id, `URL`); ignore duplicates of the same URL.
+- `ShelfContainerView` (`NSView`) registers for `.fileURL`; reads with `.urlReadingFileURLsOnly`; refuses drags with no file URLs. A drag mixing files and other data accepts only the files.
+- SwiftUI list of file names inside the container via `NSHostingView`.
+
+**Done when**
+- Automated: builds and runs.
+- Manual:
+  - Drop 3 files + 1 folder from Finder → 4 names appear. Dropping the same file again adds nothing.
+  - Dragging selected text from TextEdit over the panel → no drop highlight, nothing added.
+  - Plan spike 2, checked as two separate things:
+    - (a) Start a Finder drag, press the hotkey **during** the drag → does the panel appear?
+    - (b) With the panel shown mid-drag, drop on it → are the files added?
+
+## Step 4 — Drag everything out — core loop works
+**Goal:** Drag all items out at once with Finder's Move/Copy rules (plan §3, problem 4; plan §4). After this step the core loop (gather → drag everything out) works.
+
+**Tasks**
+- First check: does the container receive `mouseDown`/`mouseDragged` with the `NSHostingView` subview on top? If not, use a small `NSViewRepresentable` drag handle for the whole-shelf drag instead (and reuse this approach in Step 7).
+- `NSDraggingSource`: one `NSDraggingItem` per item (`NSURL` as pasteboard writer, file icon as drag image).
+- `sourceOperationMask` returns `[.copy, .move, .generic]`.
+- On `draggingSession(_:endedAt:operation:)`:
+  - `operation == .none` (cancelled, or dropped where nothing accepts) → keep the shelf open with all items.
+  - Otherwise → clear and close the shelf, unless `Shift` is held at the end of the drag.
+
+**Done when**
+- Automated: builds and runs.
+- Manual:
+  - Drag all to a Finder folder on the same volume → files are **moved**; shelf closes.
+  - Same with `⌥` → files are **copied**.
+  - Drag to another volume (USB/external disk) → copied.
+  - Drag to a Mail compose window → all files attached.
+  - Press `Esc` mid-drag → shelf stays open with all items.
+  - Hold `Shift` while dropping → shelf stays open.
+
+## Step 5 — Thumbnails & Stack UI
+**Goal:** Replace the name list with the Stack UI (plan §5, item 4).
+
+**Tasks**
+- Thumbnails via `QLThumbnailGenerator`, async, with the `NSWorkspace` file icon as placeholder.
+- Stack view: top ~3 thumbnails fanned out + item count badge. Dragging the Stack drags everything (Step 4 logic); drag image shows the stack.
+
+**Done when**
+- Automated: builds and runs.
+- Manual:
+  - Drop ~50 mixed files (images, PDFs, a large video, folders) → UI stays responsive; thumbnails fill in.
+  - Dragging the Stack behaves exactly like Step 4.
+
+## Step 6 — Spike: detect move vs copy after a single-item drag
+**Goal:** Answer plan spike 4. After one item is dragged out, decide whether Finder moved it (remove from shelf) or copied it (keep), knowing Finder moves asynchronously after the drop.
+
+**Tasks**
+- Try: check whether the file still exists at its original path after a short delay; compare with a file-system watch (`DispatchSource` / `NSFilePresenter`) if the delay is unreliable.
+- Record the chosen approach in Findings and in `plan.md` §4.
+
+**Done when**
+- Automated: builds and runs.
+- Manual: drag one file to a folder (move), with `⌥` (copy) and to another volume (copy) → the logged decision is right each time, including a large file.
+
+## Step 7 — Detail list, single-item drag, remove & clear
+**Goal:** Plan §5, items 4 and 6.
+
+**Tasks**
+- Button on the Stack toggles the detail list.
+- Each row: thumbnail, name, its own drag handle (single-item drag), remove button.
+- "Clear all" action.
+- After a single-item drag: shelf stays open; apply the Step 6 rule to remove moved items.
+
+**Done when**
+- Automated: builds and runs.
+- Manual:
+  - Drag one row to a Finder folder (move) → row disappears; others stay.
+  - Same with `⌥` → row stays.
+  - Remove one row; "Clear all" empties and closes the shelf. Original files untouched in both cases.
+
+## Step 8 — Missing-file indicator
+**Goal:** Plan §4: a file renamed/moved/deleted while on the shelf is shown as missing.
+
+**Tasks**
+- Check `fileExists` when the panel is shown and before a drag starts.
+- Dim missing items; exclude them from drag-out; they can still be removed.
+
+**Done when**
+- Automated: builds and runs.
+- Manual: rename one shelved file in Finder, reopen the panel → that item is dimmed; dragging the Stack moves only the other files.
+
+## Step 9 — Shake to open
+**Goal:** Shaking the pointer while dragging a file shows the shelf next to the pointer (plan §3, problem 2), using the mechanism confirmed in Step 1.
+
+**Tasks**
+- `ShakeDetector`: pure logic, input = pointer position + timestamp, output = "shake detected". Counts direction reversals with a minimum distance per segment (ignore jitter); 3–4 reversals within ~0.5s → trigger; short cooldown.
+- Unit tests feeding synthetic point sequences: a real shake triggers; slow back-and-forth, straight drags and tiny jitter do not.
+- `DragMonitor`: global `.leftMouseDown` / `.leftMouseDragged` monitor; only feed the detector while a real drag is in progress (drag pasteboard `changeCount` changed since mouse down).
+- Show the panel at the pointer (Step 2 positioning).
+
+**Done when**
+- Automated: `swift test` passes the `ShakeDetector` tests; builds and runs.
+- Manual:
+  - Shaking while dragging a Finder file opens the shelf in ≥ 9 of 10 tries, on trackpad and on a mouse.
+  - Shaking while selecting text or while dragging a window → never opens.
+  - Normal drags without shaking → never opens.
+  - Tune the thresholds; final values go into Findings.
+
+## Step 10 — Cross-app test matrix
+**Goal:** Plan time sink 1: confirm drag-out works for real destinations.
+
+**Tasks**
+- Fill the matrix in Findings: drag one item and the whole Stack into Finder (same/other volume), Mail, Slack, Notes, a file upload field in Safari and in Chrome.
+- Fix what is cheap; record the rest as known issues (or backlog items).
+
+**Done when**
+- Manual: every cell of the matrix is filled with pass / fail + note.
+
+## Step 11 — Packaging
+**Goal:** A `.app` you can keep in `/Applications`.
+
+**Tasks**
+- `scripts/build-app.sh` release build, version number in `Info.plist`.
+- Personal use: ad-hoc signed `.app` copied to `/Applications` is enough.
+- Distribution (only if you decide to distribute): Developer ID certificate (paid Apple Developer account), hardened runtime, `notarytool` + `stapler` (both available in Command Line Tools).
+
+**Done when**
+- Manual: `Eddy.app` launches from `/Applications`; the Step 4 core loop still works.
+
+---
+
+## Findings
+Spike answers, tuned values and the Step 10 matrix are recorded here as the steps are done.
+
+### Step 0
+- **Broken Command Line Tools install:** every `swift build` failed with `Invalid manifest … Undefined symbols … PackageDescription.Package.__allocating_init`. Cause: stale `*.private.swiftinterface` files (Feb 2024) left in `/Library/Developer/CommandLineTools/usr/lib/swift/pm/ManifestAPI/PackageDescription.swiftmodule/` next to the CLT 16.2 library. Fix: moved them to `/Library/Developer/CLT-stale-backup/` (needs `sudo`, run in Terminal.app). Reinstalling CLT also fixes it.
+- `swift-tools-version:5.10` keeps the Swift 5 language mode on the Swift 6.0.3 compiler, avoiding strict-concurrency friction with AppKit callbacks.
+- Swift Testing works with Command Line Tools only (`swift test`, Testing Library 102).
+- Bundle id `app.eddy.Eddy` is a placeholder; change it before any distribution.
+- First `swift build` takes ~2 minutes; incremental builds take seconds.
