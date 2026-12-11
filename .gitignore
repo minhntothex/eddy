@@ -2,3 +2,8 @@
 .swiftpm/
 Eddy.app/
 .DS_Store
+# Stray compiler outputs the editor sometimes writes into the project root
+*.o
+*.d
+*.swiftdeps
+*.swiftdeps~
