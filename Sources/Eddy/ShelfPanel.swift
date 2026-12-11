@@ -1,0 +1,62 @@
+import AppKit
+import SwiftUI
+
+/// Floating panel that never activates the app, so the app the user is working in keeps focus.
+final class ShelfPanel: NSPanel {
+    init() {
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 220),
+            styleMask: [.nonactivatingPanel, .titled, .closable, .utilityWindow, .fullSizeContentView],
+            backing: .buffered,
+            defer: true
+        )
+        level = .floating
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        hidesOnDeactivate = false // Eddy is never the active app, so this must stay off.
+        isReleasedWhenClosed = false
+        isMovableByWindowBackground = true
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        contentView = NSHostingView(rootView:
+            Text("Drop files here")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        )
+    }
+}
+
+final class ShelfPanelController {
+    private let panel = ShelfPanel()
+
+    var isVisible: Bool { panel.isVisible }
+
+    func toggle() {
+        isVisible ? hide() : show()
+    }
+
+    /// Shows the panel next to the pointer; if it is already visible it stays where it is.
+    func show() {
+        if !panel.isVisible {
+            let pointer = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main
+            if let bounds = screen?.visibleFrame {
+                panel.setFrame(Self.frame(size: panel.frame.size, near: pointer, within: bounds), display: false)
+            }
+        }
+        panel.orderFrontRegardless() // shows without activating Eddy
+    }
+
+    func hide() {
+        panel.orderOut(nil)
+    }
+
+    /// Places a panel of `size` to the right of `point` (left if there is no room), kept fully inside `bounds`.
+    static func frame(size: NSSize, near point: NSPoint, within bounds: NSRect, gap: CGFloat = 16) -> NSRect {
+        var x = point.x + gap
+        if x + size.width > bounds.maxX { x = point.x - gap - size.width }
+        var y = point.y - size.height / 2
+        x = min(max(x, bounds.minX), bounds.maxX - size.width)
+        y = min(max(y, bounds.minY), bounds.maxY - size.height)
+        return NSRect(origin: NSPoint(x: x, y: y), size: size)
+    }
+}

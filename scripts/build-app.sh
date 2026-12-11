@@ -5,8 +5,10 @@ set -eu
 cd "$(dirname "$0")/.."
 
 config="${1:-debug}"
-swift build -c "$config"
-bin_dir="$(swift build -c "$config" --show-bin-path)"
+# Own scratch path: the editor's sourcekit-lsp also builds into .build and can leave stale objects there.
+scratch=".build/app"
+swift build -c "$config" --scratch-path "$scratch"
+bin_dir="$(swift build -c "$config" --scratch-path "$scratch" --show-bin-path)"
 
 app="Eddy.app"
 rm -rf "$app"

@@ -8,7 +8,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | :--- | :--- | :---: | :--- | :--- |
 | 0 | Project skeleton & menu bar icon | 1 – 1.5h | done | 2026-12-11 |
 | 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | done | 2026-12-11 |
-| 2 | Floating panel & global hotkey | 2 – 3h | todo | |
+| 2 | Floating panel & global hotkey | 2 – 3h | done | 2026-12-11 |
 | 3 | Drop files in | 2 – 3h | todo | |
 | 4 | Drag everything out — **core loop works** | 2 – 3h | todo | |
 | 5 | Thumbnails & Stack UI | 2 – 4h | todo | |
@@ -33,7 +33,7 @@ Status values: `todo`, `in progress`, `review` (built, waiting for your manual c
 ## Toolchain
 This machine has **Command Line Tools only** (Swift 6.0.3, macOS 14.8.1, no Xcode). So the project is a **Swift Package**, not an Xcode project:
 - `swift build` / `swift test` (Swift Testing is available; XCTest is not).
-- `scripts/build-app.sh` wraps the built binary into `Eddy.app` with an `Info.plist` (`LSUIElement = YES`) and signs it ad-hoc (`codesign -s -`).
+- `scripts/build-app.sh` builds into its own scratch path (`.build/app`, see Findings → Step 2) and wraps the built binary into `Eddy.app` with an `Info.plist` (`LSUIElement = YES`) and signs it ad-hoc (`codesign -s -`).
 - Ad-hoc signatures change on every build, so any macOS permission granted to the app would reset after each rebuild. The design avoids permissions, so this should not matter; if Step 1 shows a permission is needed, revisit this.
 - Installing Xcode later is optional and does not change the code.
 
@@ -252,3 +252,11 @@ Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .l
 - **For Step 9:** dragging *already-selected* text also changes the drag pasteboard (not tested here). Require `public.file-url` in the drag pasteboard types before feeding the shake detector, since the MVP accepts only files.
 - Window drags sometimes emit two `.leftMouseUp` events; harmless, but the monitor must tolerate it.
 - At ~50 events/s a 0.5 s shake window holds ~25 samples — enough for reversal counting.
+
+### Step 2 — floating panel & global hotkey
+- **Hotkey:** `⌃⌥Space` (Carbon `RegisterEventHotKey`), confirmed by the user; toggles the panel. No permission needed.
+- **Manual checks passed:** hotkey/menu toggle, focus stays in the frontmost app (typing continues in TextEdit), shown on other Spaces, stays on screen near edges and on secondary displays.
+- **Intermittent bug, not reproduced (setup: 3 displays — DELL U2421HE, built-in, DELL U2419HC — separate Spaces):** once, with calibre full-screen on the DELL U2421HE and the pointer there, the panel was placed correctly (`x = 324`) but macOS moved it exactly `+1920` px onto the built-in display (`panel.screen` changed within 0.5 s). Just before, the panel had been shown over Chrome on a normal desktop. A follow-up experiment (17 shows over full-screen calibre, alternating normal desktop and full-screen, with both `[.canJoinAllSpaces, .fullScreenAuxiliary]` and `[.moveToActiveSpace, .fullScreenAuxiliary]`) never reproduced it.
+  - **Decision:** keep `[.canJoinAllSpaces, .fullScreenAuxiliary]` (the shelf follows across Spaces, as planned).
+  - **Fallback if it returns:** switch to `[.moveToActiveSpace, .fullScreenAuxiliary]` (each show moves the panel to the current Space) and make the hotkey bring a panel that is visible on another Space to the current one instead of hiding it. Ask what was done right before it happened.
+- **Stale builds:** the editor's `sourcekit-lsp` also builds into `.build`, which made `swift build` skip changed sources (stale `.o`, missing `.o` link errors, an app running old code). `scripts/build-app.sh` now builds into its own scratch path `.build/app`. If `swift build`/`swift test` in `.build` look stale, run `swift package clean`.
