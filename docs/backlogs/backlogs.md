@@ -20,3 +20,6 @@ Features not yet in any plan. Unversioned; pick from here when writing a new pla
   - Strip image metadata (EXIF/GPS) before sharing.
 
 **Note:** Dropover already has shake-to-open, zipping and image conversion. If this will be distributed, it needs its own differentiator; for personal use that does not matter.
+
+## From MVP v1 implementation
+- **Fewer privacy prompts:** thumbnails read file contents, so macOS asks once per protected folder (Desktop, Documents, Downloads), and ad-hoc dev builds re-ask after every rebuild. Options: a stable self-signed signing identity for dev builds; App Sandbox, where dropped files carry a read extension and no prompt appears (larger change). See `docs/mvp/v1/implementation-steps.md` → Findings → Step 5.
