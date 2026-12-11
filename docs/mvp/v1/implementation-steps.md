@@ -6,7 +6,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 
 | Step | Title | Estimate | Status | Date |
 | :--- | :--- | :---: | :--- | :--- |
-| 0 | Project skeleton & menu bar icon | 1 – 1.5h | review | 2026-12-11 |
+| 0 | Project skeleton & menu bar icon | 1 – 1.5h | done | 2026-12-11 |
 | 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | todo | |
 | 2 | Floating panel & global hotkey | 2 – 3h | todo | |
 | 3 | Drop files in | 2 – 3h | todo | |

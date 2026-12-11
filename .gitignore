@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+Eddy.app/
+.DS_Store
