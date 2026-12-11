@@ -16,8 +16,8 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | done | 2026-12-11 |
 | 8 | Missing-file indicator | 0.5 – 1h | done | 2026-12-11 |
 | 9 | Shake to open | 3 – 5h | review | |
-| 10 | Cross-app test matrix | 2 – 3h | todo | |
-| 11 | Packaging | 1 – 3h | todo | |
+| 10 | Cross-app test matrix | 2 – 3h | review | |
+| 11 | Packaging | 1 – 3h | review | |
 | | **Total** | **~19 – 32h** | | |
 
 Status values: `todo`, `in progress`, `review` (built, waiting for your manual checks), `done`.
@@ -316,3 +316,23 @@ Probe: on drag start, watch each dragged file with a `DispatchSource` file-syste
 - Closes the Step 4 gap: `⇧`-dragging the whole Stack keeps the shelf open, and 0.5 s later items whose file left (moved) are removed while copies stay — the Step 6 rule applied to every item.
 - A successful drag of the whole Stack still clears the shelf, missing items included: they only point at a stale path.
 - Manual checks passed: renamed file dimmed after reopen, Stack drag moved only the other files, ✕ removes a missing item, `⇧`+move of the Stack leaves the shelf open and empty.
+
+### Step 10 — cross-app test matrix
+To fill during the phase test. Cell: `pass` / `fail` + note. "Item" = one row dragged from the list; "Stack" = the whole Stack (3 files: a `.txt`, an image, a `.mov`).
+
+| Destination | Item | Stack | Note |
+| :--- | :--- | :--- | :--- |
+| Finder, same volume (move) | | | |
+| Finder, same volume, `⌥` (copy) | | | |
+| Finder, other volume (copy) | | | |
+| Mail compose | | | |
+| Slack message box | | | |
+| Notes | | | |
+| Safari file upload field | | | |
+| Chrome file upload field | | | |
+
+### Step 11 — packaging
+- `scripts/install.sh` builds a release `Eddy.app` (`scripts/build-app.sh release`), quits any running Eddy (only one process can own the hotkey), replaces `/Applications/Eddy.app` and launches it. Version `1.0.0` (build `1`) in `Support/Info.plist`.
+- Personal use only: ad-hoc signature, no notarization. Distribution (Developer ID, hardened runtime, `notarytool`) stays out of scope until you decide to distribute.
+- Every install has a new ad-hoc signature, so macOS asks for Desktop/Documents access again the first time thumbnails are read (see the backlog item on fewer privacy prompts).
+- Launch at login is not part of the MVP: add Eddy in System Settings → General → Login Items if wanted.
