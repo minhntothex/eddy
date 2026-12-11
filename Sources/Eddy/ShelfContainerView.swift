@@ -1,18 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// AppKit container for the shelf content: receives file drops (and, from Step 4, starts drags out).
+/// AppKit container for the shelf content: receives file drops. Drags out start from `DragHandle` inside the content.
 final class ShelfContainerView: NSView {
     private let store: ShelfStore
     private static let fileURLsOnly: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
 
-    init(store: ShelfStore) {
+    init(store: ShelfStore, onDragOutEnded: @escaping (NSDragOperation) -> Void) {
         self.store = store
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = 8
 
-        let content = NSHostingView(rootView: ShelfContentView(store: store))
+        let content = NSHostingView(rootView: ShelfContentView(store: store, onDragOutEnded: onDragOutEnded))
         content.frame = bounds
         content.autoresizingMask = [.width, .height]
         addSubview(content)
@@ -66,6 +66,7 @@ final class ShelfContainerView: NSView {
 
 struct ShelfContentView: View {
     @ObservedObject var store: ShelfStore
+    let onDragOutEnded: (NSDragOperation) -> Void
 
     var body: some View {
         if store.items.isEmpty {
@@ -86,6 +87,8 @@ struct ShelfContentView: View {
                 .padding(.top, 28) // clear the transparent title bar
                 .padding(.bottom, 12)
             }
+            // Step 4: the whole list drags everything; Step 5 narrows this to the Stack.
+            .overlay(DragHandle(urls: { store.items.map(\.url) }, onEnded: onDragOutEnded))
         }
     }
 }

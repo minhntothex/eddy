@@ -24,7 +24,15 @@ final class ShelfPanelController {
     private let panel = ShelfPanel()
 
     init() {
-        panel.contentView = ShelfContainerView(store: store)
+        panel.contentView = ShelfContainerView(store: store) { [weak self] operation in
+            self?.dragOutEnded(with: operation)
+        }
+    }
+
+    private func dragOutEnded(with operation: NSDragOperation) {
+        guard shouldClearShelf(afterDragWith: operation, shiftHeld: NSEvent.modifierFlags.contains(.shift)) else { return }
+        store.removeAll()
+        hide()
     }
 
     var isVisible: Bool { panel.isVisible }

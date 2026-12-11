@@ -18,4 +18,8 @@ final class ShelfStore: ObservableObject {
             items.append(ShelfItem(url: key))
         }
     }
+
+    func removeAll() {
+        items.removeAll()
+    }
 }

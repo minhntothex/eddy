@@ -10,7 +10,7 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 1 | Spike: global mouse monitor during a Finder drag | 0.5 – 1h | done | 2026-12-11 |
 | 2 | Floating panel & global hotkey | 2 – 3h | done | 2026-12-11 |
 | 3 | Drop files in | 2 – 3h | done | 2026-12-11 |
-| 4 | Drag everything out — **core loop works** | 2 – 3h | todo | |
+| 4 | Drag everything out — **core loop works** | 2 – 3h | done | 2026-12-11 |
 | 5 | Thumbnails & Stack UI | 2 – 4h | todo | |
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | todo | |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | todo | |
@@ -266,3 +266,11 @@ Probe: `NSEvent.addGlobalMonitorForEvents([.leftMouseDown, .leftMouseDragged, .l
 - `NSHostingView` is unregistered from dragged types so drops reach the AppKit container.
 - The destination returns `.generic` (then `.link`, then `.copy`) so the cursor does not suggest copying; Finder does nothing to the dropped files.
 - `ShelfContentView` lives in `ShelfContainerView.swift` for now (small); split it out when Step 5 grows it.
+
+### Step 4 — drag everything out
+- **Core loop works:** drop files in, drag them all out at once.
+- `NSHostingView` swallows mouse events, so the drag starts from `DragHandle` (an `NSViewRepresentable` drag-source view) inside the SwiftUI content, not from the container. It overrides `mouseDownCanMoveWindow` so dragging it does not move the panel. Step 7 reuses it for rows.
+- Manual checks passed: same-volume drag moves, `⌥` copies, Mail attaches all files, `Esc` keeps the shelf, `Shift` keeps it open.
+- **Not tested:** drag to another volume (no external disk at hand) → covered by the Step 10 matrix.
+- Throwaway test files live in `~/Desktop/eddy-test/{source,destination}`.
+- Known limit until Step 5: the full-list drag handle may block scrolling a long list.
