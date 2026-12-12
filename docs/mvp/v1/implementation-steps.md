@@ -15,9 +15,9 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 6 | Spike: detect move vs copy after a single-item drag | 0.5 – 1h | done | 2026-12-11 |
 | 7 | Detail list, single-item drag, remove & clear | 2 – 3h | done | 2026-12-11 |
 | 8 | Missing-file indicator | 0.5 – 1h | done | 2026-12-11 |
-| 9 | Shake to open | 3 – 5h | review | |
-| 10 | Cross-app test matrix | 2 – 3h | review | |
-| 11 | Packaging | 1 – 3h | review | |
+| 9 | Shake to open | 3 – 5h | done | 2026-12-12 |
+| 10 | Cross-app test matrix | 2 – 3h | done | 2026-12-12 |
+| 11 | Packaging | 1 – 3h | done | 2026-12-12 |
 | | **Total** | **~19 – 32h** | | |
 
 Status values: `todo`, `in progress`, `review` (built, waiting for your manual checks), `done`.
@@ -318,21 +318,27 @@ Probe: on drag start, watch each dragged file with a `DispatchSource` file-syste
 - Manual checks passed: renamed file dimmed after reopen, Stack drag moved only the other files, ✕ removes a missing item, `⇧`+move of the Stack leaves the shelf open and empty.
 
 ### Step 10 — cross-app test matrix
-To fill during the phase test. Cell: `pass` / `fail` + note. "Item" = one row dragged from the list; "Stack" = the whole Stack (3 files: a `.txt`, an image, a `.mov`).
+Filled 2026-12-12 from the phase test (you reported every check as passing; no per-cell notes). Cell: `pass` / `fail` + note. "Item" = one row dragged from the list; "Stack" = the whole Stack (3 files: a `.txt`, an image, a `.mov`).
 
 | Destination | Item | Stack | Note |
 | :--- | :--- | :--- | :--- |
-| Finder, same volume (move) | | | |
-| Finder, same volume, `⌥` (copy) | | | |
-| Finder, other volume (copy) | | | |
-| Mail compose | | | |
-| Slack message box | | | |
-| Notes | | | |
-| Safari file upload field | | | |
-| Chrome file upload field | | | |
+| Finder, same volume (move) | pass | pass | |
+| Finder, same volume, `⌥` (copy) | pass | pass | |
+| Finder, other volume (copy) | pass | pass | |
+| Mail compose | pass | pass | |
+| Slack message box | pass | pass | |
+| Notes | pass | pass | |
+| Safari file upload field | pass | pass | |
+| Chrome file upload field | pass | pass | |
 
 ### Step 11 — packaging
 - `scripts/install.sh` builds a release `Eddy.app` (`scripts/build-app.sh release`), quits any running Eddy (only one process can own the hotkey), replaces `/Applications/Eddy.app` and launches it. Version `1.0.0` (build `1`) in `Support/Info.plist`.
 - Personal use only: ad-hoc signature, no notarization. Distribution (Developer ID, hardened runtime, `notarytool`) stays out of scope until you decide to distribute.
 - Every install has a new ad-hoc signature, so macOS asks for Desktop/Documents access again the first time thumbnails are read (see the backlog item on fewer privacy prompts).
 - Launch at login is not part of the MVP: add Eddy in System Settings → General → Login Items if wanted.
+
+### Step 9 — shake to open
+- `DragMonitor` feeds `ShakeDetector` only once the drag pasteboard `changeCount` has moved since mouse down **and** its types contain `public.file-url`; it re-checks on every dragged event until then (Step 1 timing). Text selection, window drags and dragged text never open the shelf.
+- Horizontal movement only. Final thresholds (unchanged after the phase test): segment ≥ **30 pt**, **3** reversals within **0.5 s**, **1 s** cooldown.
+- A shake also moves an already-open shelf next to the pointer; the hotkey and the menu leave it where it is.
+- Phase test passed on trackpad and mouse.
