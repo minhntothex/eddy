@@ -17,17 +17,13 @@ final class DragMonitor {
                 changeCountAtMouseDown = pasteboard.changeCount
                 isFileDrag = false
                 detector.reset()
-                return
-            }
-            if !isFileDrag {
+            } else if !isFileDrag {
                 // The drag pasteboard is written ~0.15 s after the drag starts, so check on every event.
                 // Text selections and window drags never change it; dragged text has no file URL.
-                guard pasteboard.changeCount != changeCountAtMouseDown,
-                      pasteboard.types?.contains(.fileURL) == true else { return }
-                isFileDrag = true
-                detector.reset()
+                isFileDrag = pasteboard.changeCount != changeCountAtMouseDown
+                    && pasteboard.types?.contains(.fileURL) == true
             }
-            if detector.feed(x: NSEvent.mouseLocation.x, time: event.timestamp) {
+            if detector.feed(x: NSEvent.mouseLocation.x, time: event.timestamp, isFileDrag: isFileDrag) {
                 onShake()
             }
         }

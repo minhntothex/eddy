@@ -30,8 +30,34 @@ private func line(_ from: CGFloat, _ to: CGFloat, duration: TimeInterval) -> [CG
     #expect(shakes(wave(amplitude: 100, half: 0.12, duration: 0.6)) == 1)
 }
 
+@Test func smallShakeTriggersWithinTwoCycles() {
+    #expect(shakes([0, 26, 0, 26, 0]) == 1)
+}
+
+@Test func earlyShakeWaitsForFileConfirmation() {
+    var detector = ShakeDetector()
+    for (i, x) in [CGFloat(0), 50, 0, 50, 0].enumerated() {
+        let triggered = detector.feed(x: x, time: Double(i) * step, isFileDrag: false)
+        #expect(!triggered)
+    }
+    var delayed = detector
+    let confirmed = detector.feed(x: 0, time: 0.16, isFileDrag: true)
+    let expired = delayed.feed(x: 0, time: 1, isFileDrag: true)
+    #expect(confirmed)
+    #expect(!expired)
+}
+
+@Test func relaxedShakeTriggersWithinTwoCycles() {
+    #expect(shakes(wave(amplitude: 80, half: 0.28, duration: 1.12)) == 1)
+}
+
 @Test func continuedShakeIsLimitedByTheCooldown() {
     #expect(shakes(wave(amplitude: 100, half: 0.12, duration: 1.2)) == 1)
+}
+
+@Test func endingCooldownDoesNotReplayAShake() {
+    let movement = wave(amplitude: 100, half: 0.12, duration: 1.2)
+    #expect(shakes(movement + Array(repeating: movement.last!, count: 20)) == 1)
 }
 
 @Test func slowBackAndForthDoesNotTrigger() {
