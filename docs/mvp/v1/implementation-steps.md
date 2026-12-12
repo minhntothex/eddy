@@ -242,13 +242,17 @@ Tests/EddyTests/
 - Expanded panel (200 × 220 pt, the previous one): the Stack / list UI unchanged.
 - An `NSTrackingArea` (`.activeAlways`, Eddy is never active) on the container: expand 0.15 s after the pointer enters, shrink 0.4 s after it leaves. Resize around the panel's center, kept on screen.
 - Never shrink while a mouse button is held (a drag out of the shelf would lose its source view). Every show starts compact.
+- Use the same hover delays when an accepted file drag enters or leaves. When the drag ends, schedule a shrink if the pointer is outside. If it is inside, reset the tracking area with `.assumeInside` so the next exit works even if AppKit skipped `mouseEntered`.
 
 **Done when**
 - Automated: resize-geometry unit tests pass; builds and runs.
 - Manual:
   - The shelf opens compact (hotkey, menu, shake); hovering expands it, leaving shrinks it.
   - A pointer passing quickly over it does not expand it.
-  - Dropping files on the compact shelf adds them.
+  - Drop files before the compact shelf expands. They appear once.
+  - Drag a Finder file over the compact shelf and hold it there. The shelf expands after 0.15 s. Drop the file, keep the pointer still, then move outside. The file appears once and the shelf shrinks after 0.4 s.
+  - Drag a file across the shelf in under 0.15 s. It stays compact.
+  - Drag a file in, wait for expansion, then drag out and hold for a second. The shelf stays expanded until release or cancellation outside, then shrinks without adding the file.
   - Dragging the Stack / one row out of the expanded shelf still works, including dragging outside the panel.
 
 ---
