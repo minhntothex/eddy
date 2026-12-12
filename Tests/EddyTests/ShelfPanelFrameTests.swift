@@ -30,3 +30,18 @@ struct ShelfPanelFrameTests {
         #expect(frame.maxX <= -10) // flipped left of the pointer, not onto the other screen
     }
 }
+
+struct ShelfPanelResizeTests {
+    let screen = NSRect(x: 0, y: 0, width: 1440, height: 875)
+    let expanded = NSSize(width: 200, height: 220)
+
+    @Test func growsAroundTheCompactPanelCenter() {
+        let frame = ShelfPanelController.frame(size: expanded, centeredOn: NSPoint(x: 500, y: 400), within: screen)
+        #expect(frame == NSRect(x: 400, y: 290, width: 200, height: 220))
+    }
+
+    @Test func growingNearACornerStaysOnScreen() {
+        let frame = ShelfPanelController.frame(size: expanded, centeredOn: NSPoint(x: 1420, y: 20), within: screen)
+        #expect(frame == NSRect(x: 1240, y: 0, width: 200, height: 220))
+    }
+}

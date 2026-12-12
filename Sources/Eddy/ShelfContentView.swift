@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ShelfContentView: View {
     @ObservedObject var store: ShelfStore
+    @ObservedObject var layout: ShelfLayout
     let onDragAllEnded: (NSDragOperation) -> Void
     let onDragItemEnded: (ShelfItem) -> Void
     let onClearAll: () -> Void
@@ -10,7 +11,9 @@ struct ShelfContentView: View {
 
     var body: some View {
         Group {
-            if store.items.isEmpty {
+            if !layout.isExpanded {
+                compactView
+            } else if store.items.isEmpty {
                 Text("Drop files here")
                     .foregroundStyle(.secondary)
             } else if showsList {
@@ -25,6 +28,24 @@ struct ShelfContentView: View {
     private var itemCount: String {
         let count = store.items.count == 1 ? "1 item" : "\(store.items.count) items"
         return store.missing.isEmpty ? count : "\(count) · \(store.missing.count) missing"
+    }
+
+    /// Shown until the pointer hovers the shelf: a small Stack and the count, nothing to click.
+    /// Files can still be dropped on it.
+    private var compactView: some View {
+        VStack(spacing: 2) {
+            if store.items.isEmpty {
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
+            } else {
+                StackView(items: store.items.suffix(3).reversed(), missing: store.missing, side: 44)
+                Text("\(store.items.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.top, 12) // clear the transparent title bar
     }
 
     private var stackView: some View {
@@ -122,19 +143,20 @@ struct ItemRow: View {
 struct StackView: View {
     let items: [ShelfItem]
     let missing: Set<UUID>
-    private let fan: [(angle: Double, x: CGFloat)] = [(0, 0), (-8, -10), (8, 10)]
+    var side: CGFloat = 88
+    private let fan: [(angle: Double, x: CGFloat)] = [(0, 0), (-8, -0.11), (8, 0.11)] // x as a fraction of `side`
 
     var body: some View {
         ZStack {
             ForEach(Array(items.enumerated()).reversed(), id: \.element.id) { index, item in
-                ThumbnailView(url: item.url, side: 88)
+                ThumbnailView(url: item.url, side: side)
                     .opacity(missing.contains(item.id) ? 0.45 : 1)
                     .rotationEffect(.degrees(fan[index].angle))
-                    .offset(x: fan[index].x)
+                    .offset(x: fan[index].x * side)
                     .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
             }
         }
-        .frame(width: 130, height: 120)
+        .frame(width: side * 1.48, height: side * 1.36)
         .contentShape(Rectangle())
     }
 }

@@ -46,7 +46,7 @@ Build **Eddy**, a macOS **Floating Drop Zone** (a temporary floating shelf) that
 ## 5. MVP v1 scope
 
 1. Menu Bar icon (menu: open shelf, Quit) + a fixed global hotkey to show/hide the shelf.
-2. Compact floating shelf window that does not steal focus and appears on every Space and over full-screen apps. Accepts only files and folders already on disk (including images from Finder), showing thumbnail and file name.
+2. Compact floating shelf window (small until hovered, then full size — Step 12) that does not steal focus and appears on every Space and over full-screen apps. Accepts only files and folders already on disk (including images from Finder), showing thumbnail and file name.
 3. **Shake the pointer while dragging** to show the shelf right next to the pointer.
 4. The main UI is a **Stack**: dragging the Stack = dragging everything. A button opens the **detail list** for dragging single items.
 5. Drag-out follows Finder's Move/Copy rules (`⌥` copy, `⌘` move); `Shift` keeps the shelf open.

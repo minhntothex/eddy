@@ -18,7 +18,8 @@ Step-by-step build order for [MVP v1](plan.md). Design details live in `plan.md`
 | 9 | Shake to open | 3 – 5h | done | 2026-12-12 |
 | 10 | Cross-app test matrix | 2 – 3h | done | 2026-12-12 |
 | 11 | Packaging | 1 – 3h | done | 2026-12-12 |
-| | **Total** | **~19 – 32h** | | |
+| 12 | Compact shelf, expands on hover (added after v1) | 1 – 2h | review | |
+| | **Total** | **~20 – 34h** | | |
 
 Status values: `todo`, `in progress`, `review` (built, waiting for your manual checks), `done`.
 
@@ -232,6 +233,23 @@ Tests/EddyTests/
 
 **Done when**
 - Manual: `Eddy.app` launches from `/Applications`; the Step 4 core loop still works.
+
+## Step 12 — Compact shelf, expands on hover
+**Goal:** Added after v1 was done (your request, 2026-12-12): the shelf takes little room until the pointer hovers it, then grows to the full panel.
+
+**Tasks**
+- Compact panel (100 × 110 pt): a small Stack and the item count (a tray icon when empty). Nothing to click; files can still be dropped on it.
+- Expanded panel (200 × 220 pt, the previous one): the Stack / list UI unchanged.
+- An `NSTrackingArea` (`.activeAlways`, Eddy is never active) on the container: expand 0.15 s after the pointer enters, shrink 0.4 s after it leaves. Resize around the panel's center, kept on screen.
+- Never shrink while a mouse button is held (a drag out of the shelf would lose its source view). Every show starts compact.
+
+**Done when**
+- Automated: resize-geometry unit tests pass; builds and runs.
+- Manual:
+  - The shelf opens compact (hotkey, menu, shake); hovering expands it, leaving shrinks it.
+  - A pointer passing quickly over it does not expand it.
+  - Dropping files on the compact shelf adds them.
+  - Dragging the Stack / one row out of the expanded shelf still works, including dragging outside the panel.
 
 ---
 

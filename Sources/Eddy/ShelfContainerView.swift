@@ -1,14 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// AppKit container for the shelf content: receives file drops. Drags out start from `DragHandle` inside the content.
+/// AppKit container for the shelf content: receives file drops and reports the pointer entering/leaving.
+/// Drags out start from `DragHandle` inside the content.
 final class ShelfContainerView: NSView {
     private let store: ShelfStore
+    private let onHover: (Bool) -> Void
     private static let fileURLsOnly: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
 
-    init<Content: View>(store: ShelfStore, content rootView: Content) {
+    init<Content: View>(store: ShelfStore, content rootView: Content, onHover: @escaping (Bool) -> Void) {
         self.store = store
+        self.onHover = onHover
         super.init(frame: .zero)
+        // `.activeAlways`: Eddy is never the active app. `.inVisibleRect` follows resizes.
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         wantsLayer = true
         layer?.cornerRadius = 8
 
@@ -23,6 +28,9 @@ final class ShelfContainerView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func mouseEntered(with event: NSEvent) { onHover(true) }
+    override func mouseExited(with event: NSEvent) { onHover(false) }
 
     // MARK: NSDraggingDestination
 
