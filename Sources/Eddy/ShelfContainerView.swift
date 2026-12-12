@@ -6,14 +6,14 @@ import SwiftUI
 final class ShelfContainerView: NSView {
     private let store: ShelfStore
     private let onHover: (Bool) -> Void
+    private var hoverArea: NSTrackingArea?
     private static let fileURLsOnly: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
 
     init<Content: View>(store: ShelfStore, content rootView: Content, onHover: @escaping (Bool) -> Void) {
         self.store = store
         self.onHover = onHover
         super.init(frame: .zero)
-        // `.activeAlways`: Eddy is never the active app. `.inVisibleRect` follows resizes.
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        trackHover()
         wantsLayer = true
         layer?.cornerRadius = 8
 
@@ -29,6 +29,16 @@ final class ShelfContainerView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    private func trackHover(assumeInside: Bool = false) {
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        // Eddy is never active. The visible rect follows panel resizes.
+        var options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeAlways, .inVisibleRect]
+        if assumeInside { options.insert(.assumeInside) }
+        let area = NSTrackingArea(rect: .zero, options: options, owner: self)
+        hoverArea = area
+        addTrackingArea(area)
+    }
+
     override func mouseEntered(with event: NSEvent) { onHover(true) }
     override func mouseExited(with event: NSEvent) { onHover(false) }
 
@@ -37,6 +47,7 @@ final class ShelfContainerView: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         let operation = acceptedOperation(for: sender)
         setHighlighted(operation != [])
+        if operation != [] { onHover(true) }
         return operation
     }
 
@@ -46,6 +57,17 @@ final class ShelfContainerView: NSView {
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
         setHighlighted(false)
+        onHover(false)
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        setHighlighted(false)
+        guard let window, window.frame.contains(NSEvent.mouseLocation) else {
+            onHover(false)
+            return
+        }
+        // A drag can skip mouseEntered. Make the next exit count even after a stationary drop.
+        trackHover(assumeInside: true)
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
