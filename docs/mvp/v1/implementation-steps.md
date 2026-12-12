@@ -247,7 +247,8 @@ Tests/EddyTests/
 **Done when**
 - Automated: resize-geometry unit tests pass; builds and runs.
 - Manual:
-  - The shelf opens compact (hotkey, menu, shake) with the menu bar icon and Eddy name above the tray or Stack. Check that the close button appears only while expanded.
+  - Check the color ghost icon in Finder and its monochrome version in the menu bar in both light and dark mode.
+  - The shelf opens compact (hotkey, menu, shake) with the color app icon and Eddy name above the tray or Stack. Check that the close button appears only while expanded.
   - Hover to expand, leave to shrink, then expand again and close with ×. Reopen and check that the compact header returns.
   - A pointer passing quickly over it does not expand it.
   - Drop files before the compact shelf expands. They appear once.
