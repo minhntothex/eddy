@@ -83,7 +83,7 @@ final class ShelfPanelController {
     func show(movingToPointer: Bool = false) {
         store.refreshMissing()
         if !panel.isVisible {
-            layout.isExpanded = false // every show starts compact (also after the close button)
+            applyLayout(expanded: false) // also reset after closing the expanded panel
         }
         if !panel.isVisible || movingToPointer {
             let pointer = NSEvent.mouseLocation
@@ -123,9 +123,14 @@ final class ShelfPanelController {
         let bounds = (panel.screen ?? NSScreen.main)?.visibleFrame ?? panel.frame
         let frame = Self.frame(size: size, centeredOn: NSPoint(x: panel.frame.midX, y: panel.frame.midY), within: bounds)
         // Resize first when growing and last when shrinking, so the content never lays out in the wrong size.
-        if !expanded { layout.isExpanded = false }
+        if !expanded { applyLayout(expanded: false) }
         panel.setFrame(frame, display: true, animate: true)
-        if expanded { layout.isExpanded = true }
+        if expanded { applyLayout(expanded: true) }
+    }
+
+    private func applyLayout(expanded: Bool) {
+        panel.standardWindowButton(.closeButton)?.isHidden = !expanded
+        layout.isExpanded = expanded
     }
 
     // MARK: Geometry

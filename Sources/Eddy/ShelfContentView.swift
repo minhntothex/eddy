@@ -34,6 +34,13 @@ struct ShelfContentView: View {
     /// Files can still be dropped on it.
     private var compactView: some View {
         VStack(spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: "square.stack")
+                Text("Eddy")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
             if store.items.isEmpty {
                 Image(systemName: "tray.and.arrow.down")
                     .font(.title)
@@ -44,8 +51,10 @@ struct ShelfContentView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 0)
         }
-        .padding(.top, 12) // clear the transparent title bar
+        .padding(.vertical, 6)
+        .ignoresSafeArea(edges: .top)
     }
 
     private var stackView: some View {
