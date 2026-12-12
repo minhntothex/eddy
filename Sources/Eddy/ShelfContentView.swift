@@ -35,7 +35,10 @@ struct ShelfContentView: View {
     private var compactView: some View {
         VStack(spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: "square.stack")
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 18, height: 18)
+                    .accessibilityHidden(true)
                 Text("Eddy")
             }
             .font(.caption.weight(.semibold))

@@ -6,6 +6,8 @@
 	<string>Eddy</string>
 	<key>CFBundleIdentifier</key>
 	<string>app.eddy.Eddy</string>
+	<key>CFBundleIconFile</key>
+	<string>Eddy.icns</string>
 	<key>CFBundleName</key>
 	<string>Eddy</string>
 	<key>CFBundlePackageType</key>

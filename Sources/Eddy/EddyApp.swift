@@ -6,11 +6,15 @@ struct EddyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("Eddy", systemImage: "square.stack") {
+        MenuBarExtra {
             Button("Open Shelf") { appDelegate.shelf.show() }
             Divider()
             Button("Quit Eddy") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
+        } label: {
+            Image("EddyTemplate")
+                .renderingMode(.template)
+                .accessibilityLabel("Eddy")
         }
     }
 }
