@@ -361,6 +361,7 @@ Filled 2026-12-12 from the phase test (you reported every check as passing; no p
 
 ### Step 9 — shake to open
 - `DragMonitor` feeds `ShakeDetector` only once the drag pasteboard `changeCount` has moved since mouse down **and** its types contain `public.file-url`; it re-checks on every dragged event until then (Step 1 timing). Text selection, window drags and dragged text never open the shelf.
-- Horizontal movement only. Final thresholds (unchanged after the phase test): segment ≥ **30 pt**, **3** reversals within **0.5 s**, **1 s** cooldown.
+- Original phase test used horizontal movement of 30 pt per segment and 3 reversals within 0.5 s.
+- Sensitivity follow-up (review) counts movement from mouse down while waiting for file URLs. Try two short horizontal shakes immediately after starting a Finder drag. The shelf should open with 3 reversals of at least 24 pt within 0.6 s. Check that normal course corrections and text drags leave it closed. The cooldown remains 1 s.
 - A shake also moves an already-open shelf next to the pointer; the hotkey and the menu leave it where it is.
 - Phase test passed on trackpad and mouse.
