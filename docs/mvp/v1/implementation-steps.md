@@ -247,7 +247,8 @@ Tests/EddyTests/
 **Done when**
 - Automated: resize-geometry unit tests pass; builds and runs.
 - Manual:
-  - The shelf opens compact (hotkey, menu, shake); hovering expands it, leaving shrinks it.
+  - The shelf opens compact (hotkey, menu, shake) with the menu bar icon and Eddy name above the tray or Stack. Check that the close button appears only while expanded.
+  - Hover to expand, leave to shrink, then expand again and close with ×. Reopen and check that the compact header returns.
   - A pointer passing quickly over it does not expand it.
   - Drop files before the compact shelf expands. They appear once.
   - Drag a Finder file over the compact shelf and hold it there. The shelf expands after 0.15 s. Drop the file, keep the pointer still, then move outside. The file appears once and the shelf shrinks after 0.4 s.
